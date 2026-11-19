@@ -75,29 +75,52 @@ final class Model: ObservableObject {
     func stop() { tap.stop() }
 }
 
+let presets: [(name: String, gains: [Double])] = [
+    ("Flat", [0, 0, 0, 0, 0]), ("Bass Boost", [8, 4, 0, 0, 0]), ("Treble Boost", [0, 0, 0, 4, 8]),
+    ("Vocals", [-2, 0, 4, 3, 0]), ("Loudness", [6, 2, 0, 2, 5]), ("Less Harsh", [0, 0, 0, -5, -3]),
+]
+let bandNames = ["Bass", "Low Mid", "Mid", "Upper Mid", "Treble"]
+
 struct EqView: View {
     @ObservedObject var model: Model
 
     var body: some View {
-        VStack(spacing: 24) {
-            HStack(spacing: 32) {
+        let current = presets.first { $0.gains == model.gains }?.name ?? "Custom"
+        VStack(spacing: 22) {
+            HStack {
+                Toggle("Equalizer", isOn: Binding(get: { !model.bypass }, set: { model.bypass = !$0 })).toggleStyle(.switch)
+                Spacer()
+                Picker("Preset", selection: Binding(get: { current }, set: { n in presets.first { $0.name == n }.map { model.gains = $0.gains } })) {
+                    if current == "Custom" { Text("Custom").tag("Custom") }
+                    ForEach(presets, id: \.name) { Text($0.name).tag($0.name) }
+                }.frame(width: 190)
+            }
+            HStack(spacing: 28) {
                 ForEach(0..<5, id: \.self) { i in
-                    VStack(spacing: 12) {
-                        Text(String(format: "%+.0f", model.gains[i])).font(.system(size: 15, weight: .medium).monospacedDigit()).foregroundColor(.secondary)
+                    VStack(spacing: 10) {
+                        Text(String(format: "%+.0f dB", model.gains[i])).font(.system(size: 13, weight: .medium).monospacedDigit()).foregroundColor(.secondary)
                         // Slider rotated to vertical; the outer frame gives the rotated shape its real layout size.
                         Slider(value: $model.gains[i], in: -12...12).frame(width: 200).rotationEffect(.degrees(-90)).frame(width: 30, height: 200)
-                        Text(bandFreqs[i] >= 1000 ? "\(bandFreqs[i] / 1000)k".replacingOccurrences(of: ".0k", with: "k") : "\(Int(bandFreqs[i]))")
-                            .font(.system(size: 15, weight: .medium)).foregroundColor(.secondary)
-                    }
+                        VStack(spacing: 2) {
+                            Text(bandNames[i]).font(.system(size: 14, weight: .semibold))
+                            Text(bandFreqs[i] >= 1000 ? "\(Int(bandFreqs[i] / 1000)) kHz" : "\(Int(bandFreqs[i])) Hz").font(.system(size: 11)).foregroundColor(.secondary)
+                        }
+                    }.frame(width: 64)
                 }
             }
-            HStack(spacing: 20) {
-                Toggle("Bypass", isOn: $model.bypass)
-                Button("Reset") { model.gains = Array(repeating: 0, count: 5) }
+            .opacity(model.bypass ? 0.4 : 1)
+            Text(model.bypass ? "Equalizer is off. You are hearing your audio unchanged." : "Applies to all sound on this Mac while Eq is open.")
+                .font(.footnote).foregroundColor(.secondary)
+            if model.error != nil {
+                VStack(spacing: 8) {
+                    Text("Eq needs permission to hear your system audio to adjust it.").font(.footnote).foregroundColor(.orange)
+                    Button("Open System Settings") { NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_AudioCapture")!) }
+                    Button("Try Again") { model.start() }.buttonStyle(.link)
+                }
             }
-            if let e = model.error { Text(e).font(.footnote).foregroundColor(.orange).frame(maxWidth: 340) }
         }
-        .padding(40)
+        .padding(32)
+        .frame(width: 440)
     }
 }
 
