@@ -7,6 +7,8 @@ let bandFreqs: [Double] = [60, 230, 910, 3600, 14000]
 // ponytail: unsynchronized Double writes (benign tearing at worst); fixed Q, add a Q knob if you need one.
 final class Equalizer {
     var bypass = false
+    /// True once any non-silent input has arrived (the app uses it to detect a tap that was started before permission was granted).
+    var heard = false
     private(set) var rate = 48000.0
     private var gains = [Double](repeating: 0, count: 5)
     private let coef = UnsafeMutablePointer<Double>.allocate(capacity: 25)   // per band: b0 b1 b2 a1 a2
@@ -30,6 +32,7 @@ final class Equalizer {
     func process(_ x: UnsafePointer<Float>, _ ic: Int, _ y: UnsafeMutablePointer<Float>, _ oc: Int, _ n: Int) {
         for f in 0..<n { for c in 0..<oc {
             var v = c < ic ? Double(x[f * ic + c]) : 0
+            if !heard && v != 0 { heard = true }
             if !bypass && c < 2 {
                 for b in 0..<5 {
                     let k = b * 5, s = (c * 5 + b) * 2

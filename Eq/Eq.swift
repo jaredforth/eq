@@ -60,7 +60,7 @@ final class Model: ObservableObject {
     }
 
     func start() {
-        tap.stop()
+        tap.stop(); eq.heard = false
         do { try tap.start(eq); error = nil }
         catch let e as Failure { tap.stop(); error = "Could not \(e.what) (\(e.code)). Allow audio capture for EQ in System Settings > Privacy & Security." }
         catch {}
@@ -71,6 +71,9 @@ final class Model: ObservableObject {
         var a = AudioObjectPropertyAddress(mSelector: kAudioHardwarePropertyDefaultOutputDevice, mScope: kAudioObjectPropertyScopeGlobal, mElement: kAudioObjectPropertyElementMain)
         AudioObjectAddPropertyListenerBlock(AudioObjectID(kAudioObjectSystemObject), &a, .main) { [weak self] _, _ in self?.start() }
     }
+
+    /// A tap started before the user answered the permission prompt stays silent; restart it once they come back to the window.
+    func restartIfSilent() { if !eq.heard { start() } }
 
     func stop() { tap.stop() }
 }
@@ -133,6 +136,7 @@ struct EqApp: App {
         WindowGroup("EQ") {
             EqView(model: model)
                 .onAppear { model.start(); model.watchOutputDevice() }
+                .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in model.restartIfSilent() }
                 .onReceive(NotificationCenter.default.publisher(for: NSApplication.willTerminateNotification)) { _ in model.stop() }
         }
     }
