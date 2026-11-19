@@ -135,7 +135,11 @@ struct EqApp: App {
     var body: some Scene {
         WindowGroup("EQ") {
             EqView(model: model)
-                .onAppear { model.start(); model.watchOutputDevice() }
+                .onAppear {
+                    model.start(); model.watchOutputDevice()
+                    // The permission prompt gives no callback and does not always change the active app, so retry a few times.
+                    for t in [1.5, 4, 8, 15] { DispatchQueue.main.asyncAfter(deadline: .now() + t) { model.restartIfSilent() } }
+                }
                 .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in model.restartIfSilent() }
                 .onReceive(NotificationCenter.default.publisher(for: NSApplication.willTerminateNotification)) { _ in model.stop() }
         }
