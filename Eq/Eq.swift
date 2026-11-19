@@ -20,7 +20,11 @@ final class Tap {
         let out = prop(AudioObjectID(kAudioObjectSystemObject), kAudioHardwarePropertyDefaultOutputDevice, AudioObjectID(0))
         let uid = prop(out, kAudioDevicePropertyDeviceUID, nil as Unmanaged<CFString>?).map { $0.takeRetainedValue() as String } ?? ""
         eq.setRate(prop(out, kAudioDevicePropertyNominalSampleRate, 48000.0))
-        let d = CATapDescription(stereoGlobalTapButExcludeProcesses: [])
+        // Exclude our own output, or the tap hears the EQ'd audio and feeds it back into itself.
+        var pid = getpid(), me = AudioObjectID(kAudioObjectUnknown), size = UInt32(MemoryLayout<AudioObjectID>.size)
+        var a = AudioObjectPropertyAddress(mSelector: kAudioHardwarePropertyTranslatePIDToProcessObject, mScope: kAudioObjectPropertyScopeGlobal, mElement: kAudioObjectPropertyElementMain)
+        AudioObjectGetPropertyData(AudioObjectID(kAudioObjectSystemObject), &a, UInt32(MemoryLayout<pid_t>.size), &pid, &size, &me)
+        let d = CATapDescription(stereoGlobalTapButExcludeProcesses: me == kAudioObjectUnknown ? [] : [me])
         d.muteBehavior = .muted; d.isPrivate = true
         try ok(AudioHardwareCreateProcessTap(d, &tap), "create tap")
         let dict: [String: Any] = [
@@ -60,7 +64,7 @@ final class Model: ObservableObject {
     }
 
     func start() {
-        tap.stop(); eq.heard = false
+        tap.stop()
         do { try tap.start(eq); error = nil }
         catch let e as Failure { tap.stop(); error = "Could not \(e.what) (\(e.code)). Allow audio capture for EQ in System Settings > Privacy & Security." }
         catch {}
@@ -72,10 +76,8 @@ final class Model: ObservableObject {
         AudioObjectAddPropertyListenerBlock(AudioObjectID(kAudioObjectSystemObject), &a, .main) { [weak self] _, _ in self?.start() }
     }
 
-    /// A tap started before the user answered the permission prompt stays silent; restart it once they come back to the window.
-    func restartIfSilent() { if !eq.heard { start() } }
-
     func stop() { tap.stop() }
+
 }
 
 let presets: [(name: String, gains: [Double])] = [
@@ -137,10 +139,7 @@ struct EqApp: App {
             EqView(model: model)
                 .onAppear {
                     model.start(); model.watchOutputDevice()
-                    // The permission prompt gives no callback and does not always change the active app, so retry a few times.
-                    for t in [1.5, 4, 8, 15] { DispatchQueue.main.asyncAfter(deadline: .now() + t) { model.restartIfSilent() } }
                 }
-                .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in model.restartIfSilent() }
                 .onReceive(NotificationCenter.default.publisher(for: NSApplication.willTerminateNotification)) { _ in model.stop() }
         }
     }
