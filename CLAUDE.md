@@ -1,4 +1,4 @@
-# Eq
+# EQ
 
 Minimal macOS global equalizer: five peaking bands (60/230/910/3600/14000 Hz, ±12 dB, Q=1), Bypass and Reset. Applies to all system audio only while the app is running.
 

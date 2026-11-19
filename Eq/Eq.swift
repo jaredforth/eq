@@ -62,7 +62,7 @@ final class Model: ObservableObject {
     func start() {
         tap.stop()
         do { try tap.start(eq); error = nil }
-        catch let e as Failure { tap.stop(); error = "Could not \(e.what) (\(e.code)). Allow audio capture for Eq in System Settings > Privacy & Security." }
+        catch let e as Failure { tap.stop(); error = "Could not \(e.what) (\(e.code)). Allow audio capture for EQ in System Settings > Privacy & Security." }
         catch {}
     }
 
@@ -109,11 +109,11 @@ struct EqView: View {
                 }
             }
             .opacity(model.bypass ? 0.4 : 1)
-            Text(model.bypass ? "Equalizer is off. You are hearing your audio unchanged." : "Applies to all sound on this Mac while Eq is open.")
+            Text(model.bypass ? "Equalizer is off. You are hearing your audio unchanged." : "Applies to all sound on this Mac while EQ is open.")
                 .font(.footnote).foregroundColor(.secondary)
             if model.error != nil {
                 VStack(spacing: 8) {
-                    Text("Eq needs permission to hear your system audio to adjust it.").font(.footnote).foregroundColor(.orange)
+                    Text("EQ needs permission to hear your system audio to adjust it.").font(.footnote).foregroundColor(.orange)
                     Button("Open System Settings") { NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_AudioCapture")!) }
                     Button("Try Again") { model.start() }.buttonStyle(.link)
                 }
@@ -130,7 +130,7 @@ struct EqApp: App {
     @StateObject private var model = Model()
 
     var body: some Scene {
-        WindowGroup {
+        WindowGroup("EQ") {
             EqView(model: model)
                 .onAppear { model.start(); model.watchOutputDevice() }
                 .onReceive(NotificationCenter.default.publisher(for: NSApplication.willTerminateNotification)) { _ in model.stop() }

@@ -1,8 +1,8 @@
-<p align="center"><img src="assets/icon.png" width="128" alt="Eq logo"></p>
+<p align="center"><img src="assets/icon.png" width="128" alt="EQ logo"></p>
 
-# Eq
+# EQ
 
-A minimal macOS global equalizer. Five bands (60 Hz, 230 Hz, 910 Hz, 3.6 kHz, 14 kHz, ±12 dB) applied to all system audio while the app is open. Quit it and your audio goes back to normal.
+EQ is a minimal macOS global equalizer. Five bands (60 Hz, 230 Hz, 910 Hz, 3.6 kHz, 14 kHz, ±12 dB) applied to all system audio while the app is open. Quit it and your audio goes back to normal.
 
 ## How it works
 

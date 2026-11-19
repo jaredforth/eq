@@ -18,13 +18,13 @@ cp "$t/1024.png" build/icon.png; rm -rf "$t"
 cat > "$app/Contents/Info.plist" <<P
 <?xml version="1.0" encoding="UTF-8"?>
 <plist version="1.0"><dict>
-<key>CFBundleName</key><string>Eq</string>
+<key>CFBundleName</key><string>EQ</string><key>CFBundleDisplayName</key><string>EQ</string>
 <key>CFBundleIdentifier</key><string>dev.jaredforth.eq</string>
 <key>CFBundleExecutable</key><string>Eq</string>
 <key>CFBundleIconFile</key><string>Eq</string>
 <key>CFBundlePackageType</key><string>APPL</string>
 <key>LSMinimumSystemVersion</key><string>14.2</string>
-<key>NSAudioCaptureUsageDescription</key><string>Eq filters system audio to apply the equalizer.</string>
+<key>NSAudioCaptureUsageDescription</key><string>EQ filters system audio to apply the equalizer.</string>
 <key>NSHighResolutionCapable</key><true/>
 </dict></plist>
 P
