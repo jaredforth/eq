@@ -28,4 +28,5 @@ cat > "$app/Contents/Info.plist" <<P
 <key>NSHighResolutionCapable</key><true/>
 </dict></plist>
 P
-codesign --force -s - "$app" 2>/dev/null
+# Set SIGN_ID to a stable code-signing identity so macOS remembers the audio permission across rebuilds (ad-hoc changes every build).
+codesign --force -s "${SIGN_ID:--}" "$app" 2>/dev/null
